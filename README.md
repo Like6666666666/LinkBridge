@@ -54,14 +54,16 @@ Mac 上的 LinkBridge 服务（只监听 127.0.0.1）
 
 ## 3. 安装
 
-### 直接下载 dmg
+### 直接下载安装包
 
-到 [Releases](https://github.com/Like6666666666/LinkBridge/releases) 下载：
+到 [Releases](https://github.com/Like6666666666/LinkBridge/releases) 下载对应压缩包：
 
-- Apple Silicon（M1/M2/M3/M4）：`LinkBridge-1.0.0-arm64.dmg`
-- Intel Mac：`LinkBridge-1.0.0-x64.dmg`（由 GitHub Actions 构建）
+- Apple Silicon（M1/M2/M3/M4）：`LinkBridge-1.1.0-arm64.zip`
+- Intel Mac：`LinkBridge-1.1.0-x64.zip`
 
-没有现成 Release 时，可在 Actions 里下载最新构建产物。
+下载后双击解压，把里面的 `LinkBridge.app` 拖进「应用程序」文件夹即可。
+
+> 为什么是 zip 而不是 dmg：dmg 必须用 macOS 自带的 `hdiutil` 生成，当前构建机是 Linux，只能产出 `.app`。功能与 dmg 内的 App 完全一致。需要 dmg 时，在 Mac 上执行 `npm run dist`，或等 Mac 上线后由维护者补发。
 
 ### 首次打开被 Gatekeeper 拦下
 
