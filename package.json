@@ -1,0 +1,24 @@
+{
+  "name": "linkbridge",
+  "productName": "LinkBridge",
+  "version": "1.0.0",
+  "description": "Mac 有线快传：Android / HarmonyOS / Windows 通过 USB 数据线直连收发文件",
+  "main": "app/main.js",
+  "private": true,
+  "license": "MIT",
+  "author": "Leo",
+  "scripts": {
+    "start": "electron .",
+    "dev": "ELECTRON_ENABLE_LOGGING=1 electron .",
+    "test": "node --test tests/*.test.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "optionalDependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

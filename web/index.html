@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1220" />
+<title>LinkBridge · 有线快传</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/web.css" />
+</head>
+<body>
+  <div class="safe-top"></div>
+
+  <section id="pair-view" class="pair">
+    <div class="pair-inner">
+      <div class="logo">
+        <svg viewBox="0 0 48 48" width="56" height="56"><rect x="4" y="4" width="40" height="40" rx="11" fill="#0a84ff" opacity=".12"/><path d="M14 18h20M14 24h20M14 30h12" stroke="#0a84ff" stroke-width="2" opacity=".35"/><path d="M26 34h8m0 0-3-3m3 3-3 3" stroke="#0a84ff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </div>
+      <h1>连接到你的 Mac</h1>
+      <p class="lead">输入 Mac 上 LinkBridge 显示的 6 位配对码</p>
+      <form id="pair-form" autocomplete="off">
+        <input id="code-input" class="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" aria-label="配对码" />
+        <button id="pair-btn" class="primary-btn" type="submit">连接</button>
+      </form>
+      <p id="pair-error" class="pair-error"></p>
+      <p class="foot">数据只在这根 USB 线上传输，不经过路由器，也不上传云端。</p>
+    </div>
+  </section>
+
+  <div id="app-view" class="app hidden">
+    <header class="topbar">
+      <div class="host">
+        <span class="dot ok"></span>
+        <span class="host-name" id="host-name">Mac</span>
+      </div>
+      <button id="logout-btn" class="ghost-btn">断开</button>
+    </header>
+
+    <main>
+      <section class="upload-card" id="drop-zone">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 17.5v1a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18.5v-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <div class="upload-title">发送文件到 Mac</div>
+        <div class="upload-sub" id="upload-sub">支持照片、视频、文档，可多选</div>
+        <div class="upload-actions">
+          <label class="primary-btn" for="file-input">选择文件</label>
+          <input id="file-input" type="file" multiple hidden />
+          <label class="ghost-btn" for="photo-input">选择照片</label>
+          <input id="photo-input" type="file" accept="image/*,video/*" multiple hidden />
+        </div>
+      </section>
+
+      <section id="tasks" class="tasks hidden">
+        <div class="section-head"><h2>正在发送</h2><span id="task-count"></span></div>
+        <div id="task-list" class="task-list"></div>
+      </section>
+
+      <section class="browser">
+        <div class="section-head">
+          <h2>Mac 上的文件</h2>
+          <span id="free-space" class="muted"></span>
+        </div>
+        <div class="pathbar">
+          <button id="up-btn" class="icon-btn" title="上一级">
+            <svg viewBox="0 0 16 16" width="14" height="14"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          </button>
+          <span id="current-path" class="path">收件箱</span>
+        </div>
+        <div id="file-list" class="file-list"></div>
+      </section>
+    </main>
+
+    <footer class="foot-bar">
+      <span>LinkBridge · USB</span>
+      <span id="footer-hint">同一根线，双向可达</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/web.js"></script>
+</body>
+</html>
