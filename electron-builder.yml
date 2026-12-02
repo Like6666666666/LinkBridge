@@ -12,6 +12,13 @@ files:
   - web/**/*
   - package.json
 
+extraResources:
+  - from: vendor/platform-tools
+    to: tools/platform-tools
+    filter:
+      - adb
+      - NOTICE.txt
+
 asar: true
 asarUnpack:
   - "**/*.node"

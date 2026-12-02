@@ -58,8 +58,8 @@ Mac 上的 LinkBridge 服务（只监听 127.0.0.1）
 
 到 [Releases](https://github.com/Like6666666666/LinkBridge/releases) 下载对应压缩包：
 
-- Apple Silicon（M1/M2/M3/M4）：`LinkBridge-1.1.0-arm64.zip`
-- Intel Mac：`LinkBridge-1.1.0-x64.zip`
+- Apple Silicon（M1/M2/M3/M4）：`LinkBridge-1.2.0-arm64.zip`
+- Intel Mac：`LinkBridge-1.2.0-x64.zip`
 
 下载后双击解压，把里面的 `LinkBridge.app` 拖进「应用程序」文件夹即可。
 
@@ -118,8 +118,7 @@ ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npm install
 5. 手机浏览器打开 `http://127.0.0.1:52180`，输入界面上显示的 6 位配对码。
 6. 把文件拖进网页，或点「选择文件」；Mac 收件箱立即可见。
 
-> 没有 adb？到「设置」页点 **「一键安装 adb」**。也可以自己安装：
-> `brew install --cask android-platform-tools`，或使用 Android Studio 自带的 `platform-tools`。
+> **App 已内置 adb（Android Platform Tools 37.0.3，arm64 / x64 通用）**，不需要再装 Homebrew、Android Studio 或 platform-tools。首次启动时 App 会优先使用 `Resources/tools/platform-tools/adb`。
 
 ### 4.2 USB 网络共享（零安装）
 
@@ -151,7 +150,7 @@ ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npm install
 
 | 现象 | 原因 | 怎么解决 |
 | --- | --- | --- |
-| 设备列表一直为空 | Mac 上没有 adb | 设置页「一键安装 adb」，或 `brew install --cask android-platform-tools` |
+| 设备列表一直为空 | 内置 adb 未随 App 解压，或被安全软件拦截 | 重新解压完整 `LinkBridge.app`；在「连接诊断」里确认 adb 路径指向 `LinkBridge.app/Contents/Resources/tools/platform-tools/adb` |
 | 有设备但显示“等待手机授权” | 手机没允许 USB 调试 | 解锁手机，在弹窗里勾选“始终允许”；没弹窗就去开发者选项撤销授权再插线 |
 | 手机根本没出现在 `adb devices` | 数据线只能充电 / USB 模式是“仅充电” | 换一根能传数据的线；下拉通知栏把 USB 用途改成「传输文件」或「USB 调试」 |
 | 设备显示 `offline` | adb 连接卡住 | 拔插数据线；或在开发者选项里「撤销 USB 调试授权」后重试 |
@@ -169,7 +168,7 @@ ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npm install
 3. **Cookie 会话**：`HttpOnly` + `SameSite=Lax`，只存在内存，App 退出即失效。
 4. **路径沙盒**：网页端只能看到收件箱，`..`、绝对路径、符号链接逃逸都会被拒。
 5. **文件名净化**：非法字符替换、长度截断、重名自动加 `(1)`。
-6. **不联网**：除了你主动点“一键安装 adb”时访问 Google 官方地址，App 不发任何网络请求。
+6. **不联网**：App 不发起任何网络请求（adb 已内置，不再需要联网下载）；文件只在 Mac 与手机之间通过 USB 走。
 
 ---
 
@@ -240,10 +239,11 @@ LinkBridge/
 │       ├── paths.js          # 路径越界校验、安全文件名
 │       ├── settings.js       # JSON 配置
 │       ├── logger.js         # 滚动日志
-│       └── platformTools.js  # 一键下载 Google 官方 adb
+│       └── platformTools.js  # 备用：联网下载 Google 官方 adb（App 已内置，通常不用）
 ├── ui/                       # 渲染进程（原生 JS，无打包器）
 ├── web/                      # 发给手机 / Windows 的网页客户端
 ├── tests/                    # node:test 单元与集成测试
+├── vendor/platform-tools/    # 内置 adb（universal，arm64 + x64）与 NOTICE
 ├── build/                    # 图标、entitlements
 └── docs/                     # 架构、接线说明、截图
 ```

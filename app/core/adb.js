@@ -43,10 +43,16 @@ function isExecutable(p) {
   }
 }
 
-/** 常见 adb 位置：Homebrew、Android Studio SDK、我们自己的下载目录、PATH */
+/** 常见 adb 位置：App 内置、Homebrew、Android Studio SDK、我们自己的下载目录、PATH */
 async function resolve(extraDirs = []) {
+  const bundled = [
+    process.resourcesPath && path.join(process.resourcesPath, 'tools', 'platform-tools', 'adb'),
+    path.join(__dirname, '..', '..', 'vendor', 'platform-tools', 'adb'),
+  ].filter(Boolean);
+
   const candidates = [
     process.env.LINKBRIDGE_ADB,
+    ...bundled,
     ...extraDirs,
     '/opt/homebrew/bin/adb',
     '/usr/local/bin/adb',
