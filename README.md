@@ -75,6 +75,13 @@ Mac 上的 LinkBridge 服务（只监听 127.0.0.1）
 xattr -dr com.apple.quarantine /Applications/LinkBridge.app
 ```
 
+如果仍然提示「已损坏，无法打开」，说明 App 没有签名，需要在本机做一次临时签名（不需要开发者账号）：
+
+```bash
+sudo xattr -cr /Applications/LinkBridge.app
+sudo codesign --force --deep --sign - /Applications/LinkBridge.app
+```
+
 首次启动如果 macOS 弹「是否允许 LinkBridge 接受传入网络连接」，请点**允许**。
 
 ### 从源码运行
