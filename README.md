@@ -68,6 +68,11 @@ Mac 上的 LinkBridge 服务（只监听 127.0.0.1）
 - [LinkBridge-1.3.0-arm64.zip](https://github.com/Like6666666666/LinkBridge/releases/download/v1.3.0/LinkBridge-1.3.0-arm64.zip)
 - [LinkBridge-1.3.0-x64.zip](https://github.com/Like6666666666/LinkBridge/releases/download/v1.3.0/LinkBridge-1.3.0-x64.zip)
 
+如果 GitHub 下载慢，可以用国内 CDN 加速直链（文件完全相同，SHA256 与 Release 一致）：
+
+- Apple Silicon：[LinkBridge-1.3.0-arm64.dmg](https://aka.doubaocdn.com/s/9zSI6G1rNj)
+- Intel Mac：[LinkBridge-1.3.0-x64.dmg](https://aka.doubaocdn.com/s/bdCjF0fZMe)
+
 [全部版本、SHA256 校验文件与更新日志](https://github.com/Like6666666666/LinkBridge/releases)
 
 校验下载是否完整：
