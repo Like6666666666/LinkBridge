@@ -56,14 +56,19 @@ Mac 上的 LinkBridge 服务（只监听 127.0.0.1）
 
 ### 直接下载安装包
 
-到 [Releases](https://github.com/Like6666666666/LinkBridge/releases) 下载：
+当前版本 **v1.3.0**（2026-12-05）。直接点下面的链接下载，不用翻 Releases 列表：
 
-| 芯片 | 安装包 | 说明 |
+| 你的 Mac | 安装包 | 说明 |
 | --- | --- | --- |
-| Apple Silicon（M1–M5） | `LinkBridge-1.3.0-arm64.dmg` | 推荐，双击打开后把 App 拖进「应用程序」 |
-| Intel Mac | `LinkBridge-1.3.0-x64.dmg` | 2019 及更早的 Intel 机型 |
+| Apple Silicon（M1–M5） | [LinkBridge-1.3.0-arm64.dmg](https://github.com/Like6666666666/LinkBridge/releases/download/v1.3.0/LinkBridge-1.3.0-arm64.dmg) | 推荐，双击打开后把 App 拖进「应用程序」 |
+| Intel Mac | [LinkBridge-1.3.0-x64.dmg](https://github.com/Like6666666666/LinkBridge/releases/download/v1.3.0/LinkBridge-1.3.0-x64.dmg) | 2019 及更早的 Intel 机型 |
 
-也提供免安装的 `.zip` 版本，解压后得到 `LinkBridge.app`，效果与 dmg 内完全一致。
+不想安装也可以下载免安装包，解压后直接得到 `LinkBridge.app`：
+
+- [LinkBridge-1.3.0-arm64.zip](https://github.com/Like6666666666/LinkBridge/releases/download/v1.3.0/LinkBridge-1.3.0-arm64.zip)
+- [LinkBridge-1.3.0-x64.zip](https://github.com/Like6666666666/LinkBridge/releases/download/v1.3.0/LinkBridge-1.3.0-x64.zip)
+
+[全部版本、SHA256 校验文件与更新日志](https://github.com/Like6666666666/LinkBridge/releases)
 
 校验下载是否完整：
 
