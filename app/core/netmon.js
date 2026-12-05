@@ -507,7 +507,7 @@ class NetMonitor {
     const dt = this.prev ? (now - this.prev.at) / 1000 : 0;
     const interfaces = latest.map((i) => {
       const c = counters.get(i.device) || {};
-      const port = st.portMap.get(i.device) || '';
+      const port = (st.portMap.get(i.device) || '').replace(/\s*\([^)]*\)\s*$/, '');
       const kind = interfaceKind(i.device, port);
       const prev = this.prev && this.prev.counters.get(i.device);
       let rxSpeed = 0;
