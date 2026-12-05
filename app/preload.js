@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('linkbridge', {
   bridgeStop: () => invoke('lb:bridge-stop', null),
   bridgeStatus: () => invoke('lb:bridge-status', null),
   diagnose: () => invoke('lb:diagnose', null),
+  netSnapshot: (payload) => invoke('lb:net-snapshot', payload),
 
   patchSettings: (patch) => invoke('lb:settings', patch),
   pickDirectory: (payload) => invoke('lb:pick-dir', payload),

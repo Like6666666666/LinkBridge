@@ -93,6 +93,8 @@ function registerIpc(svc) {
 
   handle('lb:diagnose', () => svc.diagnose());
 
+  handle('lb:net-snapshot', (payload) => svc.networkSnapshot(payload));
+
   handle('lb:settings', async (patch) => svc.patchSettings(patch));
 
   handle('lb:pick-dir', async ({ defaultPath }) => {

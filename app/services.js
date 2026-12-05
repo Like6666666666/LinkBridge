@@ -16,6 +16,7 @@ const adb = require('./core/adb');
 const hdc = require('./core/hdc');
 const usbnet = require('./core/usbnet');
 const usbreverse = require('./core/usbreverse');
+const { NetMonitor } = require('./core/netmon');
 const P = require('./core/paths');
 const { UtpServer } = require('./core/utp');
 const { TransferQueue } = require('./core/queue');
@@ -50,6 +51,7 @@ function createServices({ win, app, settings, logger }) {
   const queue = new TransferQueue({ concurrency: 2, logger });
   const server = new UtpServer({ root: inbox(), port: settings.get('port') || 52180, logger });
   const powerBlockerId = { value: 0 };
+  const netmon = new NetMonitor({ logger });
 
   /** 事件统一出口：渲染进程、日志、通知 */
   function send(type, payload) {
@@ -314,6 +316,14 @@ function createServices({ win, app, settings, logger }) {
     return st;
   }
 
+  async function networkSnapshot(payload = {}) {
+    return netmon.sample({
+      server: server.status(),
+      bridge: bridgeStatus(),
+      force: Boolean(payload.force),
+    });
+  }
+
   function bridgeStatus() {
     return {
       ...state.bridge,
@@ -499,6 +509,7 @@ function createServices({ win, app, settings, logger }) {
     startBridge,
     stopBridge,
     bridgeStatus,
+    networkSnapshot,
     diagnose,
     patchSettings,
     binFor,

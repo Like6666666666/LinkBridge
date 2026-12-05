@@ -26,6 +26,21 @@
     return `${fmtBytes(n)}/s`;
   }
 
+  function fmtRate(n) {
+    return `${fmtBytes(Number.isFinite(n) ? n : 0)}/s`;
+  }
+
+  function fmtMs(n) {
+    if (!Number.isFinite(n)) return '—';
+    return `${n < 10 ? n.toFixed(1) : Math.round(n)} ms`;
+  }
+
+  function netTime(t) {
+    const d = new Date(t || Date.now());
+    const pad = (x) => String(x).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
   function shortPath(p) {
     if (!p) return '';
     const parts = String(p).split('/').filter(Boolean);
@@ -75,6 +90,9 @@
     queue: { items: [], activeCount: 0, pending: 0 },
     qr: '',
     tools: { downloading: false, percent: 0 },
+    net: null,
+    netTimer: null,
+    netPollGen: 0,
   };
 
   /* ------------------------------ 渲染：侧栏 ------------------------------ */
@@ -178,6 +196,12 @@
       return;
     }
 
+    if (S.view === 'network') {
+      left.innerHTML = `<div class="crumb"><span class="crumb-title">网络监控</span><span class="crumb-path">1 秒刷新 · 只读系统信息</span></div>`;
+      right.innerHTML = `<button class="btn ghost" data-action="net-refresh">重新采样</button><button class="btn" data-action="view-usb">回到 USB 通道</button>`;
+      return;
+    }
+
     left.innerHTML = `<h1>LinkBridge</h1>`;
     right.innerHTML = `<button class="btn ghost" data-action="help">连接指引</button>`;
   }
@@ -188,6 +212,7 @@
     const c = document.getElementById('content');
     if (S.view === 'device') return renderDevice(c);
     if (S.view === 'usb') return renderUsb(c);
+    if (S.view === 'network') return renderNetwork(c);
     if (S.view === 'settings') return renderSettings(c);
     return renderEmpty(c);
   }
@@ -350,6 +375,344 @@
         <div class="tip"><i>·</i><div>网页端只能看到收件箱 <span class="inline-code">${esc((S.server && S.server.inbox) || S.destDir)}</span>，路径做了越界校验。</div></div>
       </div>
     </div>`;
+  }
+
+  function renderNetwork(c) {
+    c.innerHTML = `<div class="net-panel">
+      <div class="net-kpis">
+        <div class="net-kpi">
+          <div class="net-kpi-top"><span class="dot ok"></span><span>实时下载</span><span class="net-kpi-time" id="net-time">—</span></div>
+          <b id="net-rx">—</b><span id="net-rx-sub">累计 —</span>
+        </div>
+        <div class="net-kpi">
+          <div class="net-kpi-top"><span class="dot warn"></span><span>实时上传</span></div>
+          <b id="net-tx">—</b><span id="net-tx-sub">累计 —</span>
+        </div>
+        <div class="net-kpi">
+          <div class="net-kpi-top"><span class="dot"></span><span>网关延迟</span></div>
+          <b id="net-latency">—</b><span id="net-latency-sub">正在测量网关</span>
+        </div>
+        <div class="net-kpi">
+          <div class="net-kpi-top"><span class="dot"></span><span>安全评分</span></div>
+          <b id="net-score">—</b><span id="net-grade">等待体检</span>
+        </div>
+      </div>
+
+      <div class="net-card net-chart-card">
+        <div class="net-card-head">
+          <b>实时吞吐</b>
+          <span class="net-legend"><i class="rx"></i>下载 <span id="net-rx-legend">0 B/s</span><i class="tx"></i>上传 <span id="net-tx-legend">0 B/s</span></span>
+        </div>
+        <canvas id="net-chart" height="132"></canvas>
+        <div class="net-chart-foot"><span>最近 90 秒</span><span id="net-chart-empty">正在积累采样…</span></div>
+      </div>
+
+      <div class="net-grid">
+        <div class="net-card">
+          <div class="net-card-head"><b>当前网络</b><span class="mode-tag" id="net-wifi-badge">—</span></div>
+          <dl class="net-kv">
+            <dt>连接</dt><dd id="net-wifi-ssid">—</dd>
+            <dt>Wi‑Fi 型号</dt><dd id="net-wifi-type">—</dd>
+            <dt>无线芯片</dt><dd id="net-wifi-chip">—</dd>
+            <dt>频段 / 信道</dt><dd id="net-wifi-channel">—</dd>
+            <dt>信号</dt><dd id="net-wifi-signal">—</dd>
+            <dt>协商速率</dt><dd id="net-wifi-rate">—</dd>
+            <dt>加密</dt><dd id="net-wifi-security">—</dd>
+            <dt>接口 / MAC</dt><dd id="net-wifi-iface">—</dd>
+          </dl>
+          <div class="net-note">macOS 将 SSID / 信道视为位置信息，未授予“定位”权限时只显示无线硬件规格；连接状态以接口是否拿到 IP 为准。</div>
+        </div>
+
+        <div class="net-card">
+          <div class="net-card-head"><b>IP 详情</b><span class="mode-tag" id="net-primary-tag">—</span></div>
+          <dl class="net-kv">
+            <dt>主接口</dt><dd id="net-primary-iface">—</dd>
+            <dt>IPv4</dt><dd id="net-primary-ipv4">—</dd>
+            <dt>IPv6</dt><dd id="net-primary-ipv6">—</dd>
+            <dt>网关</dt><dd id="net-primary-gateway">—</dd>
+            <dt>DNS</dt><dd id="net-primary-dns">—</dd>
+            <dt>MAC</dt><dd id="net-primary-mac">—</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="net-grid">
+        <div class="net-card">
+          <div class="net-card-head"><b>连接与设备</b><span class="mode-tag" id="net-conn-tag">实时</span></div>
+          <div class="net-metrics">
+            <div><b id="net-established">0</b><span>活动 TCP</span></div>
+            <div><b id="net-listening">0</b><span>监听端口</span></div>
+            <div><b id="net-devices">0</b><span>局域网设备</span></div>
+            <div><b id="net-bridge-devices">0</b><span>USB 直连设备</span></div>
+          </div>
+          <div class="net-note" id="net-conn-note">正在读取连接表…</div>
+        </div>
+
+        <div class="net-card">
+          <div class="net-card-head"><b>安全体检</b><span class="mode-tag" id="net-score-tag">—</span></div>
+          <div class="net-score-row">
+            <div class="net-score-ring" id="net-score-ring"><b id="net-score-big">—</b><span>分</span></div>
+            <div class="net-score-copy"><b id="net-grade-big">等待体检</b><span id="net-score-note">防火墙、加密、监听端口与绑定地址</span></div>
+          </div>
+          <div class="net-checks" id="net-checks"></div>
+        </div>
+      </div>
+
+      <div class="net-card">
+        <div class="net-card-head"><b>接口明细</b><span class="mode-tag">含虚拟网卡</span></div>
+        <div class="net-table" id="net-ifaces"><div class="net-tr net-tr-head"><span>接口</span><span>类型</span><span>IPv4</span><span>实时速率</span></div></div>
+      </div>
+
+      <div class="net-card">
+        <div class="net-card-head"><b>局域网设备</b><span class="mode-tag" id="net-device-tag">ARP 邻居</span></div>
+        <div class="net-table net-device-table" id="net-devices-list"><div class="net-tr net-tr-head"><span>设备 / IP</span><span>MAC</span><span>接口</span></div></div>
+      </div>
+
+      <div class="net-foot">数据来自 macOS 的 ifconfig / netstat / lsof / arp / system_profiler，本地只读；不上传、不抓包。</div>
+    </div>`;
+
+    if (S.net) updateNetwork(S.net);
+    else drawNetChart([]);
+  }
+
+  function netSet(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text == null || text === '' ? '—' : String(text);
+  }
+
+  function netTypeLabel(kind) {
+    return { wifi: 'Wi‑Fi', ethernet: '有线 / USB', thunderbolt: '雷雳', bridge: '雷雳桥接', vpn: 'VPN', virtual: '虚拟', other: '其他' }[kind] || '其他';
+  }
+
+  function signalText(rssi) {
+    if (!Number.isFinite(rssi)) return '—';
+    const q = rssi >= -50 ? '优秀' : rssi >= -60 ? '良好' : rssi >= -70 ? '一般' : '较弱';
+    return `${rssi} dBm · ${q}`;
+  }
+
+  function updateNetwork(n) {
+    if (!n || !n.ok) {
+      netSet('net-chart-empty', (n && n.error) || '暂时无法读取网络信息');
+      return;
+    }
+    const t = n.totals || {};
+    netSet('net-time', netTime(n.at));
+    netSet('net-rx', fmtRate(t.rxSpeed));
+    netSet('net-tx', fmtRate(t.txSpeed));
+    netSet('net-rx-sub', `累计 ${fmtBytes(t.rxBytes)}`);
+    netSet('net-tx-sub', `累计 ${fmtBytes(t.txBytes)}`);
+    netSet('net-rx-legend', fmtRate(t.rxSpeed));
+    netSet('net-tx-legend', fmtRate(t.txSpeed));
+
+    const l = n.latency || {};
+    if (l.pending) {
+      netSet('net-latency', '测量中');
+      netSet('net-latency-sub', `网关 ${l.target || '—'}`);
+    } else if (Number.isFinite(l.avg)) {
+      netSet('net-latency', fmtMs(l.avg));
+      netSet('net-latency-sub', `丢包 ${l.loss || 0}% · 抖动 ${fmtMs(l.stddev)} · ${l.target}`);
+    } else {
+      netSet('net-latency', '不可达');
+      netSet('net-latency-sub', `网关 ${l.target || '—'} 无响应`);
+    }
+
+    const sec = n.security || { score: 0, grade: '—', checks: [] };
+    netSet('net-score', String(sec.score));
+    netSet('net-grade', `安全评级 ${sec.grade}`);
+    netSet('net-score-big', String(sec.score));
+    netSet('net-grade-big', `安全评级 ${sec.grade}`);
+    netSet('net-score-tag', sec.grade);
+    const ring = document.getElementById('net-score-ring');
+    if (ring) ring.className = `net-score-ring grade-${String(sec.grade).toLowerCase()}`;
+    const checks = document.getElementById('net-checks');
+    if (checks) {
+      checks.innerHTML = (sec.checks || [])
+        .map((c) => `<div class="net-check ${c.ok ? 'ok' : 'bad'}">
+          <span class="net-check-dot">${c.ok ? '✓' : '!'}</span>
+          <div><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></div>
+        </div>`)
+        .join('');
+    }
+
+    const wifi = n.wifi || {};
+    const connected = Boolean(wifi.connected || wifi.active);
+    netSet('net-wifi-badge', connected ? (wifi.hidden ? '已连接 · SSID 受限' : '已连接') : (wifi.type ? '未连接' : '—'));
+    const badge = document.getElementById('net-wifi-badge');
+    if (badge) badge.className = `mode-tag ${connected ? 'on' : ''}`;
+    netSet(
+      'net-wifi-ssid',
+      wifi.ssid || (connected ? '已连接（macOS 未公开 SSID）' : '未关联 Wi‑Fi')
+    );
+    netSet(
+      'net-wifi-type',
+      wifi.type || (wifi.radioChip ? '规格未知' : '—')
+    );
+    netSet(
+      'net-wifi-chip',
+      wifi.radioChip ? `${wifi.radioChip}${wifi.radioSource ? `（${wifi.radioSource}）` : ''}` : 'macOS 未提供芯片型号'
+    );
+    netSet('net-wifi-channel', [wifi.band, wifi.channel].filter(Boolean).join(' · ') || '—');
+    netSet('net-wifi-signal', signalText(wifi.rssi));
+    netSet('net-wifi-rate', Number.isFinite(wifi.txRate) ? `${wifi.txRate} Mbps` : '—');
+    netSet('net-wifi-security', wifi.security || (connected ? '系统未公开' : '—'));
+    netSet('net-wifi-iface', [wifi.iface, wifi.mac].filter(Boolean).join(' · ') || '—');
+
+    const p = n.primary || {};
+    netSet('net-primary-tag', netTypeLabel(p.kind));
+    netSet('net-primary-iface', p.device || '—');
+    netSet('net-primary-ipv4', p.ipv4 || '—');
+    netSet('net-primary-ipv6', p.ipv6 || '—');
+    netSet('net-primary-gateway', p.gateway || '—');
+    netSet('net-primary-dns', (p.dns || []).join('  ·  ') || '—');
+    netSet('net-primary-mac', p.mac || '—');
+
+    const conn = n.connections || {};
+    netSet('net-established', String(conn.established || 0));
+    netSet('net-listening', String(conn.listening || 0));
+    netSet('net-devices', String(conn.localDevices || 0));
+    const bridgeCount = (S.bridge && S.bridge.devices ? S.bridge.devices.length : 0);
+    netSet('net-bridge-devices', String(bridgeCount));
+    netSet('net-device-tag', `ARP 邻居 ${conn.localDevices || 0}`);
+    const publicPorts = conn.publicListeners || [];
+    netSet(
+      'net-conn-note',
+      publicPorts.length
+        ? `有 ${publicPorts.length} 个端口监听所有网卡：${publicPorts.slice(0, 6).map((x) => `${x.port}${x.command ? `(${x.command})` : ''}`).join('、')}`
+        : `没有端口监听 0.0.0.0；LinkBridge 通道${S.server && S.server.running ? '运行中' : '未开启'}`
+    );
+
+    const ifaces = document.getElementById('net-ifaces');
+    if (ifaces) {
+      const rows = (n.interfaces || [])
+        .filter((i) => i.ipv4 || i.kind === 'wifi' || i.kind === 'bridge' || i.kind === 'ethernet')
+        .map(
+          (i) => `<div class="net-tr">
+            <span class="net-if-name"><b>${esc(i.device)}</b><em>${esc(i.portName || '')}</em></span>
+            <span>${netTypeLabel(i.kind)}</span>
+            <span class="net-mono">${esc(i.ipv4 || '未分配')}</span>
+            <span class="net-mono net-speed"><i class="down">↓</i>${fmtRate(i.rxSpeed)} <i class="up">↑</i>${fmtRate(i.txSpeed)}</span>
+          </div>`
+        )
+        .join('');
+      ifaces.innerHTML = `<div class="net-tr net-tr-head"><span>接口</span><span>类型</span><span>IPv4</span><span>实时速率</span></div>${rows || '<div class="net-empty">没有可显示的接口</div>'}`;
+    }
+
+    const devBox = document.getElementById('net-devices-list');
+    if (devBox) {
+      const rows = (conn.devices || [])
+        .map(
+          (d) => `<div class="net-tr">
+            <span class="net-if-name"><b>${esc(d.name || d.ip)}</b><em>${esc(d.name ? d.ip : '未命名')}</em></span>
+            <span class="net-mono">${esc(d.mac)}</span>
+            <span>${esc(d.iface)}</span>
+          </div>`
+        )
+        .join('');
+      devBox.innerHTML = `<div class="net-tr net-tr-head"><span>设备 / IP</span><span>MAC</span><span>接口</span></div>${rows || '<div class="net-empty">没有 ARP 邻居；设备通信后会出现在这里</div>'}`;
+    }
+
+    const mini = document.getElementById('net-mini-sub');
+    if (mini) mini.textContent = `↓ ${fmtRate(t.rxSpeed)}  ↑ ${fmtRate(t.txSpeed)}`;
+    const miniDot = document.getElementById('net-mini-dot');
+    if (miniDot) miniDot.className = 'dot ok';
+
+    if (S.view === 'network') {
+      const left = document.getElementById('status-left');
+      const right = document.getElementById('status-right');
+      if (left) left.textContent = `${p.device || '网络'} · ${p.ipv4 || '无 IPv4'}`;
+      if (right) right.textContent = `↓ ${fmtRate(t.rxSpeed)}   ↑ ${fmtRate(t.txSpeed)}   ${netTime(n.at)}`;
+    }
+
+    drawNetChart(n.history || []);
+  }
+
+  function drawNetChart(history) {
+    const canvas = document.getElementById('net-chart');
+    if (!canvas) return;
+    const width = Math.max(320, canvas.clientWidth || 640);
+    const height = 132;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const styles = getComputedStyle(document.documentElement);
+    const accent = styles.getPropertyValue('--accent').trim() || '#0a7aff';
+    const success = styles.getPropertyValue('--success').trim() || '#34c759';
+    const line = styles.getPropertyValue('--line').trim() || 'rgba(0,0,0,.08)';
+    const text3 = styles.getPropertyValue('--text-3').trim() || '#8b8d94';
+
+    const pad = { l: 8, r: 8, t: 10, b: 20 };
+    const w = width - pad.l - pad.r;
+    const h = height - pad.t - pad.b;
+
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 3; i += 1) {
+      const y = pad.t + (h / 3) * i;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(width - pad.r, y);
+      ctx.stroke();
+    }
+
+    const empty = document.getElementById('net-chart-empty');
+    if (!history.length) {
+      if (empty) empty.textContent = '正在积累采样…';
+      return;
+    }
+    if (empty) empty.textContent = history.length < 6 ? '正在积累采样…' : '';
+
+    let max = 1024;
+    for (const p of history) max = Math.max(max, p.rx || 0, p.tx || 0);
+    max *= 1.12;
+
+    const draw = (key, color) => {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.lineJoin = 'round';
+      history.forEach((p, i) => {
+        const x = pad.l + (history.length === 1 ? w : (i / (history.length - 1)) * w);
+        const y = pad.t + h - ((p[key] || 0) / max) * h;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    };
+    draw('rx', accent);
+    draw('tx', success);
+
+    ctx.fillStyle = text3;
+    ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(fmtRate(max), pad.l, height - 6);
+  }
+
+  function stopNetPolling() {
+    S.netPollGen += 1;
+    if (S.netTimer) clearTimeout(S.netTimer);
+    S.netTimer = null;
+  }
+
+  function startNetPolling() {
+    stopNetPolling();
+    const gen = S.netPollGen;
+    const tick = async () => {
+      if (gen !== S.netPollGen || S.view !== 'network') return;
+      const res = await lb.netSnapshot();
+      if (gen !== S.netPollGen) return;
+      if (errText(res)) {
+        netSet('net-chart-empty', errText(res));
+        S.netTimer = setTimeout(tick, 3000);
+        return;
+      }
+      S.net = res;
+      updateNetwork(res);
+      S.netTimer = setTimeout(tick, 1000);
+    };
+    tick();
   }
 
   function renderSettings(c) {
@@ -800,17 +1163,36 @@
         toast('设备列表已刷新');
         break;
       case 'select-device':
+        stopNetPolling();
         await openDevice(el.dataset.channel, el.dataset.id);
         break;
       case 'view-usb':
+        stopNetPolling();
         S.view = 'usb';
         renderAll();
         loadQr();
         break;
       case 'view-settings':
+        stopNetPolling();
         S.view = 'settings';
         renderAll();
         break;
+      case 'view-network':
+        S.view = 'network';
+        renderAll();
+        startNetPolling();
+        break;
+      case 'net-refresh': {
+        const res = await lb.netSnapshot({ force: true });
+        if (errText(res)) {
+          toast(errText(res), 'error');
+        } else {
+          S.net = res;
+          updateNetwork(res);
+          toast('网络信息已刷新');
+        }
+        break;
+      }
       case 'start-usb':
         await startUsb();
         break;

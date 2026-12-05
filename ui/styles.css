@@ -295,6 +295,95 @@ svg { display: block; }
 .kv dt { color: var(--text-3); }
 .kv dd { margin: 0; color: var(--text-2); font-family: var(--mono); word-break: break-all; }
 
+/* ---------------- network monitor ---------------- */
+.net-panel { max-width: 1060px; }
+.net-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.net-kpi {
+  background: var(--card); border-radius: 12px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.net-kpi-top { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--text-3); letter-spacing: 0.3px; }
+.net-kpi-time { margin-left: auto; font-family: var(--mono); font-size: 9.5px; }
+.net-kpi b { font-size: 22px; font-weight: 650; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.net-kpi > span { font-size: 10px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.net-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; min-width: 0; }
+.net-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.net-card-head b { font-size: 12.5px; font-weight: 650; }
+.net-legend { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--text-3); flex-wrap: wrap; }
+.net-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-left: 4px; }
+.net-legend .rx { background: var(--accent); }
+.net-legend .tx { background: var(--success); }
+.net-chart-card { padding-bottom: 10px; }
+#net-chart { width: 100%; height: 132px; display: block; }
+.net-chart-foot { display: flex; justify-content: space-between; color: var(--text-3); font-size: 10px; margin-top: 4px; }
+
+.net-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.net-grid .net-card { margin-bottom: 12px; }
+.net-kv { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 7px 10px; margin: 0; font-size: 11.5px; }
+.net-kv dt { color: var(--text-3); }
+.net-kv dd { margin: 0; color: var(--text-2); font-family: var(--mono); font-size: 10.8px; word-break: break-all; line-height: 1.45; }
+
+.net-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.net-metrics > div {
+  background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 9px;
+  padding: 9px 10px; display: flex; flex-direction: column; gap: 1px; min-width: 0;
+}
+.net-metrics b { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.net-metrics span { font-size: 9.5px; color: var(--text-3); white-space: nowrap; }
+.net-note { font-size: 10.5px; color: var(--text-3); line-height: 1.55; word-break: break-all; }
+
+.net-score-row { display: flex; align-items: center; gap: 12px; margin: 2px 0 10px; }
+.net-score-ring {
+  width: 62px; height: 62px; border-radius: 50%; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 2px solid var(--line); background: var(--bg-elevated); color: var(--text-2);
+}
+.net-score-ring b { font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.net-score-ring span { font-size: 9px; color: var(--text-3); margin-top: 2px; }
+.net-score-ring.grade-a { border-color: var(--success); background: rgba(52, 199, 89, 0.1); color: var(--success); }
+.net-score-ring.grade-b { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.net-score-ring.grade-c { border-color: var(--warn); background: rgba(255, 159, 10, 0.1); color: var(--warn); }
+.net-score-ring.grade-d { border-color: var(--danger); background: rgba(255, 59, 48, 0.1); color: var(--danger); }
+.net-score-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.net-score-copy b { font-size: 12.5px; }
+.net-score-copy span { font-size: 10px; color: var(--text-3); line-height: 1.45; }
+
+.net-checks { display: grid; gap: 7px; }
+.net-check { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; }
+.net-check-dot {
+  width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 9.5px; font-weight: 700; margin-top: 1px;
+}
+.net-check.ok .net-check-dot { background: rgba(52, 199, 89, 0.14); color: var(--success); }
+.net-check.bad .net-check-dot { background: rgba(255, 59, 48, 0.13); color: var(--danger); }
+.net-check b { display: block; font-size: 11.3px; line-height: 1.4; }
+.net-check span { display: block; font-size: 10.2px; color: var(--text-3); line-height: 1.45; word-break: break-all; }
+
+.net-table { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.net-tr {
+  display: grid; grid-template-columns: 1.15fr 0.8fr 1.2fr 1.45fr; gap: 8px;
+  align-items: center; min-height: 38px; padding: 6px 10px; border-bottom: 1px solid var(--line);
+  font-size: 11px; color: var(--text-2);
+}
+.net-tr:last-child { border-bottom: 0; }
+.net-tr-head { min-height: 28px; background: var(--bg-elevated); color: var(--text-3); font-size: 9.8px; font-weight: 600; }
+.net-if-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.net-if-name b { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.net-if-name em { font-style: normal; font-size: 9.3px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.net-mono { font-family: var(--mono); font-size: 10.3px; word-break: break-all; }
+.net-speed { white-space: nowrap; font-size: 9.6px; }
+.net-speed .down { color: var(--accent); font-style: normal; }
+.net-speed .up { color: var(--success); font-style: normal; }
+.net-device-table .net-tr { grid-template-columns: 1.35fr 1.1fr 0.7fr; }
+.net-empty { padding: 22px; text-align: center; color: var(--text-3); font-size: 11px; }
+.net-foot { color: var(--text-3); font-size: 10px; line-height: 1.6; padding: 2px 2px 8px; }
+
+@media (max-width: 1120px) {
+  .net-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .net-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 1120px) {
   .app { grid-template-columns: 216px minmax(0, 1fr) 280px; }
 }

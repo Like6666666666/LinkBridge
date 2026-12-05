@@ -9,6 +9,7 @@
 │      ├─ core/adb.js   →  spawn  adb                                      │
 │      ├─ core/hdc.js   →  spawn  hdc                                      │
 │      ├─ core/usbnet.js →  networksetup / ifconfig                        │
+│      ├─ core/netmon.js →  ifconfig / netstat / lsof / arp / ping         │
 │      ├─ core/usbreverse.js → adb reverse（USB 直连）                      │
 │      ├─ core/utp.js   →  http.server（USB 网卡 / 127.0.0.1）              │
 │      ├─ core/queue.js →  统一任务队列                                     │
@@ -79,6 +80,20 @@ services.startBridge()
 
 手机侧的 `127.0.0.1` 由 adb 守护进程转发到 Mac 的回环端口，数据仍然只经 USB 线。
 这条通道不改变手机网络配置，因此不受 macOS 缺少 RNDIS 驱动的影响。
+
+## 网络监控（netmon.js）
+
+`NetMonitor` 是只读采样器，不参与传输链路：
+
+- 静态信息每 20 秒刷新一次：`ifconfig -a`、默认路由、DNS、硬件端口、`system_profiler`（Wi‑Fi / 机型）、防火墙状态、`networksetup -getairportnetwork`。
+- 每秒采样：`ifconfig -a`、`netstat -ibn`、`lsof -nP -iTCP`（2 秒节流）、`arp -a`（5 秒节流）。
+- 网关 Ping 每 8 秒后台执行 3 包，不阻塞 UI；`ping -i 0.5` 把测量压到约 1.5 秒。
+- 速率取 `netstat -ibn` 中 `<Link#>` 行的累计字节差；每个接口独立计算，虚拟接口不计入总量。
+- 历史保留 90 个采样点，直接交给渲染层画布。
+- 安全评分在 `buildSecurity()` 中计算，输入是防火墙、Wi‑Fi 加密、主接口私网地址、公网监听端口、LinkBridge 绑定地址；Wi‑Fi 加密方式未知时不参与计分，避免隐私限制导致误判。
+- 所有解析器独立导出，`tests/netmon.test.js` 用真实格式样本覆盖。
+
+选择“主进程采样 + IPC 快照”而不是渲染进程直接执行命令，是为了保持 `contextIsolation`，渲染层始终拿不到 `child_process`。
 
 ## 安全边界
 
