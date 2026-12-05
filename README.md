@@ -70,8 +70,8 @@ Mac 上的 LinkBridge 服务（只监听 127.0.0.1）
 
 如果 GitHub 下载慢，可以用国内 CDN 加速直链（文件完全相同，SHA256 与 Release 一致）：
 
-- Apple Silicon：[LinkBridge-1.3.0-arm64.dmg](https://aka.doubaocdn.com/s/9zSI6G1rNj)
-- Intel Mac：[LinkBridge-1.3.0-x64.dmg](https://aka.doubaocdn.com/s/bdCjF0fZMe)
+- Apple Silicon：[LinkBridge-1.3.0-arm64.dmg](https://aka.doubaocdn.com/s/RSHOiUruU2)
+- Intel Mac：[LinkBridge-1.3.0-x64.dmg](https://aka.doubaocdn.com/s/p0FqQV8llP)
 
 [全部版本、SHA256 校验文件与更新日志](https://github.com/Like6666666666/LinkBridge/releases)
 
@@ -86,7 +86,7 @@ shasum -a 256 LinkBridge-1.3.0-arm64.dmg
 
 ### 首次打开被 Gatekeeper 拦下
 
-项目没有 Apple Developer ID，安装包未签名、未公证，首次打开需要手动放行：
+项目没有 Apple Developer ID。安装包已做 ad-hoc 签名，但没有 Apple 公证，首次打开仍需要手动放行：
 
 ```bash
 # 方式一：右键点击 App → 打开 → 再点“打开”
@@ -94,7 +94,7 @@ shasum -a 256 LinkBridge-1.3.0-arm64.dmg
 xattr -dr com.apple.quarantine /Applications/LinkBridge.app
 ```
 
-如果仍然提示「已损坏，无法打开」，说明 App 没有签名，需要在本机做一次临时签名（不需要开发者账号）：
+如果仍然提示「已损坏，无法打开」，先确认下载完整，再在本机补一次 ad-hoc 签名（不需要开发者账号）：
 
 ```bash
 sudo xattr -cr /Applications/LinkBridge.app
