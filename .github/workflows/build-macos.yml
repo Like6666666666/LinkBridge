@@ -19,6 +19,10 @@ jobs:
 
   build:
     needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,15 +30,18 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Build dmg (arm64 + x64)
-        run: npm run dist
+      - name: Build dmg (${{ matrix.arch }})
+        run: npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Detach any leftover volume
+        if: always()
+        run: hdiutil detach -force "/Volumes/LinkBridge 1.3.1" || true
       - name: List artifacts
         run: ls -lh dist
       - uses: actions/upload-artifact@v4
         with:
-          name: LinkBridge-dmg
+          name: LinkBridge-dmg-${{ matrix.arch }}
           path: dist/*.dmg
           if-no-files-found: error
 
@@ -47,10 +54,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: LinkBridge-dmg
-          path: dist
-      - uses: softprops/action-gh-release@v2
+          path: artifacts
+          pattern: LinkBridge-dmg-*
+          merge-multiple: true
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.dmg
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          files: artifacts/*.dmg
+          generate_release_notes: true
