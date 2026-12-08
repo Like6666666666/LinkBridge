@@ -17,7 +17,7 @@ const { app, dialog, shell } = require('electron');
 const CFG = {
   repo: 'Like6666666666/LinkBridge',
   base: 'https://github.com/Like6666666666/LinkBridge/releases/download/v{v}/',
-  latest: '1.3.0',
+  latest: '1.3.1',
   page: 'https://github.com/Like6666666666/LinkBridge/releases/latest',
   interval: 24 * 60 * 60 * 1000,
 };
