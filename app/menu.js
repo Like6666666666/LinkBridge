@@ -1,6 +1,7 @@
 'use strict';
 
 const { Menu, app, dialog, shell } = require('electron');
+const update = require('./update');
 
 function buildMenu(svc) {
   const openInbox = () => svc.openInbox();
@@ -21,6 +22,10 @@ function buildMenu(svc) {
       label: app.name,
       submenu: [
         { role: 'about', label: '关于 LinkBridge' },
+        {
+          label: '检查更新…',
+          click: () => update.checkAndPrompt(svc.win),
+        },
         { type: 'separator' },
         { label: '偏好设置…', accelerator: 'Cmd+,', click: () => svc.send('menu', 'settings') },
         { type: 'separator' },

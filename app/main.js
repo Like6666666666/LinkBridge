@@ -8,6 +8,7 @@ const { createLogger } = require('./core/logger');
 const { createServices } = require('./services');
 const { registerIpc } = require('./ipc');
 const { buildMenu } = require('./menu');
+const update = require('./update');
 
 let mainWindow = null;
 let services = null;
@@ -103,6 +104,11 @@ app.whenReady().then(async () => {
   } catch (err) {
     logger.error('初始化失败', err);
   }
+
+  // 启动后静默检查一次版本：只有发现新版本才会弹窗，用户可选择稍后/跳过
+  setTimeout(() => {
+    update.checkAndPrompt(mainWindow, { silent: true }).catch(() => {});
+  }, 3000);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
